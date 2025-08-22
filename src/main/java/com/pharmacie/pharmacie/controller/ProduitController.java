@@ -26,7 +26,7 @@ import java.net.MalformedURLException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/produits")
 public class ProduitController {
@@ -166,17 +166,47 @@ public class ProduitController {
         return produit.map(ResponseEntity::ok)
                       .orElseGet(() -> ResponseEntity.notFound().build());
     }
-
-    // Mettre à jour un produit
     @PutMapping("/update/{id}")
-    public ResponseEntity<Produit> updateProduit(@PathVariable Long id, @RequestBody Produit produit) {
-        if (!produitRepository.existsById(id)) {
-            return ResponseEntity.notFound().build();
+    public ResponseEntity<?> updateProduit(
+            @PathVariable Long id,
+            @RequestParam("nom") String nom,
+            @RequestParam("categorieId") Long categorieId,
+            @RequestParam(value = "prixAchat", required = false) BigDecimal prixAchat,
+            @RequestParam(value = "prixUnitaire", required = false) BigDecimal prixUnitaire,
+            @RequestParam("stock") Integer stock,
+            @RequestParam("dateExpiration") String dateExpiration,
+            @RequestParam("description") String description,
+            @RequestParam(value = "image", required = false) MultipartFile image
+    ) {
+        try {
+            // 🔎 Charger la catégorie
+            Categorie categorie = categorieRepository.findById(categorieId)
+                    .orElseThrow(() -> new RuntimeException("Catégorie non trouvée avec id: " + categorieId));
+
+            // 📝 Construire l’objet produit avec les nouvelles valeurs
+            Produit produit = new Produit();
+            produit.setNom(nom);
+            produit.setCategorie(categorie);
+            produit.setPrixAchat(prixAchat);
+            produit.setPrixUnitaire(prixUnitaire);
+            produit.setStock(stock);
+            produit.setDateExpiration(LocalDate.parse(dateExpiration));
+            produit.setDescription(description);
+
+            // ⚡ Appeler le service
+            Produit updatedProduit = produitService.updateProduit(id, produit, image);
+
+            return ResponseEntity.ok(updatedProduit);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Erreur lors de la mise à jour du produit: " + e.getMessage());
         }
-        produit.setId(id);
-        Produit updatedProduit = produitRepository.save(produit);
-        return ResponseEntity.ok(updatedProduit);
     }
+    
+    
+    
 
     // Supprimer un produit
     @DeleteMapping("/{id}")
@@ -200,7 +230,7 @@ public class ProduitController {
 
         return ResponseEntity.ok(expiringProducts);
     }
-
+    @CrossOrigin(origins = "*") 
     // Récupérer une image produit
     @GetMapping("/images/{filename:.+}")
     public ResponseEntity<Resource> getImage(@PathVariable String filename) {

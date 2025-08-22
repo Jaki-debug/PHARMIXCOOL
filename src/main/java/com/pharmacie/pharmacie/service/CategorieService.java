@@ -47,4 +47,22 @@ public class CategorieService {
 
         categorieRepository.deleteById(id);
     }
+    
+ // Mettre à jour uniquement le nom et la description d'une catégorie
+    public Categorie updateCategorie(Long id, Categorie updatedCategorie) {
+        Optional<Categorie> existingCategorieOpt = categorieRepository.findById(id);
+
+        if (existingCategorieOpt.isPresent()) {
+            Categorie existingCategorie = existingCategorieOpt.get();
+            
+            // Mettre à jour uniquement nom et description
+            existingCategorie.setNom(updatedCategorie.getNom());
+            existingCategorie.setDescription(updatedCategorie.getDescription());
+
+            return categorieRepository.save(existingCategorie);
+        } else {
+            throw new RuntimeException("Catégorie non trouvée avec l'ID : " + id);
+        }
+    }
+
 }

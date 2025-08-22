@@ -21,14 +21,17 @@ public class Categorie {
     private Long id;
 
     @NotNull
-    @Column(name = "nom")
+    @Column(name = "nom", nullable = false)
     private String nom;
+
+    @Column(name = "description", columnDefinition = "TEXT")
+    private String description;
 
     @Column(name = "margePourcentage")
     private BigDecimal margePourcentage; // ex: 20 pour 20% de marge
 
     @OneToMany(mappedBy = "categorie", cascade = CascadeType.ALL)
-    @com.fasterxml.jackson.annotation.JsonIgnore  // 👉 Ignore côté JSON
+    @JsonIgnore
     private List<Produit> produits;
 
     // Constructeurs
@@ -38,8 +41,9 @@ public class Categorie {
         this.nom = nom;
     }
 
-    public Categorie(String nom, BigDecimal margePourcentage) {
+    public Categorie(String nom, String description, BigDecimal margePourcentage) {
         this.nom = nom;
+        this.description = description;
         this.margePourcentage = margePourcentage;
     }
 
@@ -58,6 +62,14 @@ public class Categorie {
 
     public void setNom(String nom) {
         this.nom = nom;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     public BigDecimal getMargePourcentage() {

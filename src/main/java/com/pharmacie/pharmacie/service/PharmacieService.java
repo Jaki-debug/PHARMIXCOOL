@@ -9,6 +9,17 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.web.multipart.MultipartFile;
+import com.opencsv.bean.CsvToBeanBuilder;
+import java.io.InputStreamReader;
+import com.pharmacie.pharmacie.dto.PharmacieCreateDto;
+import java.util.stream.Collectors;
+import java.io.IOException;
+
+import java.io.BufferedReader;
+
+import java.io.Reader;
+import java.util.ArrayList;
 
 @Service
 public class PharmacieService {
@@ -111,4 +122,56 @@ public class PharmacieService {
         dto.setLongitude(pharmacie.getLongitude());
         return dto;
     }
+    
+
+    // =================== Méthode pour CSV ===================
+    public List<Pharmacie> saveFromCsv(MultipartFile file) throws Exception {
+        List<PharmacieCreateDto> dtos = new CsvToBeanBuilder<PharmacieCreateDto>(
+                new InputStreamReader(file.getInputStream()))
+                .withType(PharmacieCreateDto.class)
+                .withIgnoreLeadingWhiteSpace(true)
+                .build()
+                .parse();
+
+        List<Pharmacie> pharmacies = dtos.stream().map(dto -> {
+            Pharmacie p = new Pharmacie();
+            p.setNom(dto.getNom());
+            p.setAdresse(dto.getAdresse());
+            p.setTelephone(dto.getTelephone());
+            p.setPharmacieDeGarde(dto.isPharmacieDeGarde());
+            p.setLatitude(dto.getLatitude());
+            p.setLongitude(dto.getLongitude());
+            return p;
+        }).collect(Collectors.toList());
+
+        return pharmacieRepository.saveAll(pharmacies);
+    }
+
+    public List<Pharmacie> getAll() {
+        return pharmacieRepository.findAll();
+    }
+    
+    //AUJ 20 
+    public List<PharmacieCreateDto> readFromCsv(MultipartFile file) throws IOException {
+        List<PharmacieCreateDto> dtos = new ArrayList<>();
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(file.getInputStream()))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] parts = line.split(","); // séparateur CSV
+                if (parts.length >= 4) { // selon ton CSV
+                    PharmacieCreateDto dto = new PharmacieCreateDto();
+                    dto.setNom(parts[0]);
+                    dto.setAdresse(parts[1]);
+                    dto.setTelephone(parts[2]);
+                    dto.setPharmacieDeGarde(Boolean.parseBoolean(parts[3]));
+                    dtos.add(dto);
+                }
+            }
+        }
+        return dtos;
+    }
+
+
+    
+    
 }

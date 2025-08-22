@@ -19,9 +19,28 @@ public class UtilisateurController {
     private UtilisateurService utilisateurService;
 
     @PostMapping("/creer")
-    public ResponseEntity<String> creerUtilisateur(@RequestBody Utilisateur utilisateur) {
-        return ResponseEntity.ok("Utilisateur créé !");
+    public ResponseEntity<?> creerUtilisateur(@RequestBody Utilisateur utilisateur) {
+        // Vérification que le mot de passe est renseigné
+        if (utilisateur.getMotDePasse() == null || utilisateur.getMotDePasse().isEmpty()) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body("Mot de passe obligatoire");
+        }
+
+        // Vérification que l'email est renseigné
+        if (utilisateur.getEmail() == null || utilisateur.getEmail().isEmpty()) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body("Email obligatoire");
+        }
+
+        // Sauvegarde via le service
+        Utilisateur utilisateurCree = utilisateurService.creerUtilisateur(utilisateur);
+
+        // Retourne l'objet créé avec un code 201
+        return new ResponseEntity<>(utilisateurCree, HttpStatus.CREATED);
     }
+
 
 
     @GetMapping("/{id}")
@@ -56,6 +75,20 @@ public class UtilisateurController {
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         } else {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+    }
+    
+    
+    //17 AOUT
+    
+    @PostMapping("/connexion")
+    public ResponseEntity<?> connecterUtilisateur(@RequestBody Utilisateur loginRequest) {
+        Optional<Utilisateur> utilisateurOpt = utilisateurService.connecter(loginRequest.getEmail(), loginRequest.getMotDePasse());
+        if (utilisateurOpt.isPresent()) {
+            return ResponseEntity.ok(utilisateurOpt.get());
+        } else {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body("Email ou mot de passe incorrect");
         }
     }
 }

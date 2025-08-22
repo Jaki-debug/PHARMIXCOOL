@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 
+import jakarta.servlet.http.HttpSession;
 
 @RestController
 @RequestMapping("/api/commande")
@@ -151,6 +152,31 @@ public class CommandeController {
         List<Map<String, Object>> populaires = commandeService.getProduitsPopulaires();
         return ResponseEntity.ok(populaires);
     }
+    
+    
+
+
+// AJU 16
+    
+ // Historique des commandes par utilisateur
+    @GetMapping("/historique/{utilisateurId}")
+    public ResponseEntity<?> getHistoriqueCommandes(@PathVariable Long utilisateurId) {
+        try {
+            List<Commande> commandes = commandeService.findAllByUtilisateurId(utilisateurId);
+
+            if (commandes.isEmpty()) {
+                return ResponseEntity.ok("Aucune commande trouvée");
+            }
+
+            return ResponseEntity.ok(commandes);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                                 .body("Erreur lors de la récupération de l'historique : " + e.getMessage());
+        }
+    }
+
+
+   
 
 
 }

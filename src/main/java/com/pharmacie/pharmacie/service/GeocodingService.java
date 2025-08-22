@@ -10,7 +10,7 @@ import java.net.HttpURLConnection;
 import java.net.URLEncoder;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-
+import org.springframework.web.client.RestTemplate;
 @Service
 public class GeocodingService {
 
@@ -47,4 +47,25 @@ public class GeocodingService {
         }
         return null;
     }
+    
+    
+    public double[] getCoordinatesFromAddress(String adresse) {
+        try {
+            String url = "https://nominatim.openstreetmap.org/search?format=json&q=" + adresse;
+            RestTemplate restTemplate = new RestTemplate();
+            String response = restTemplate.getForObject(url, String.class);
+
+            JSONArray jsonArray = new JSONArray(response);
+            if (jsonArray.length() > 0) {
+                JSONObject obj = jsonArray.getJSONObject(0);
+                double lat = obj.getDouble("lat");
+                double lon = obj.getDouble("lon");
+                return new double[]{lat, lon};
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return new double[]{0, 0}; // défaut si échec
+    }
+    
 }

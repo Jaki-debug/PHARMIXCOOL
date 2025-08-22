@@ -16,6 +16,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
+import com.pharmacie.pharmacie.model.Utilisateur;
+import com.pharmacie.pharmacie.repository.UtilisateurRepository;
 
 @Service
 public class CommandeService {
@@ -25,6 +27,10 @@ public class CommandeService {
 
     @Autowired
     private PanierRepository panierRepository;
+    
+
+    @Autowired
+    private UtilisateurRepository utilisateurRepository;
 
     // Passer une commande à partir d’un panier validé
     public Commande passerCommande(Integer panierId) {
@@ -169,6 +175,34 @@ public class CommandeService {
             return map;
         }).collect(Collectors.toList());
     }
+  
+    
+    
+    
+    
+    
+ // Récupérer l'ID du client connecté via son email
+    public Long getClientIdByEmail(String email) {
+        return utilisateurRepository.findByEmail(email)
+                .map(Utilisateur::getId)
+                .orElse(null);
+    }
+
+  
+    // ✅ Récupérer toutes les commandes d’un utilisateur par son ID
+    public List<Commande> findAllByUtilisateurId(Long utilisateurId) {
+        return commandeRepository.findAllByUtilisateurId(utilisateurId);
+    }
+    
+    // AUJ 16 AOUT
+    
+    public List<Commande> getCommandesByUtilisateurId(Long utilisateurId) {
+        return commandeRepository.findByUtilisateurId(utilisateurId);
+    }
+    
+
+    
+    
 
 
 }

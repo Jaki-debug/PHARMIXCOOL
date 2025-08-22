@@ -26,11 +26,19 @@ public interface CommandeRepository extends JpaRepository<Commande, Long> {
     Commande findByPanier(Panier panier);
 
     List<Commande> findByPharmacienId(Long pharmacienId);
+ 
+    List<Commande> findByUtilisateurId(Long utilisateurId);
+    
 
-    Commande findByUtilisateurId(Long utilisateurId);
+    // ✅ Récupérer toutes les commandes d’un utilisateur par son ID
+    List<Commande> findAllByUtilisateurId(Long utilisateurId);
 
     @Query("SELECT c FROM Commande c LEFT JOIN FETCH c.lignesCommande WHERE c.id = :id")
     Optional<Commande> findByIdWithLignes(@Param("id") Long id);
+    
+ // ✅ Récupérer toutes les commandes d'un utilisateur via son email
+    @Query("SELECT c FROM Commande c WHERE c.utilisateur.email = :email")
+    List<Commande> findByUtilisateurEmail(@Param("email") String email);
 
     // ✅ Requête native MySQL pour les ventes mensuelles (commandes LIVREE uniquement)
     @Query(value = """
@@ -66,6 +74,7 @@ public interface CommandeRepository extends JpaRepository<Commande, Long> {
     	    	    ORDER BY quantiteTotale DESC
     	    	""")
     	    	List<Object[]> findProduitsPopulaires();
+    	    	
 
 
 }

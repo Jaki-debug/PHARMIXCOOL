@@ -2,10 +2,12 @@ package com.pharmacie.pharmacie.dto;
 
 public class PharmacieLoginDTO {
 
+         // <-- identifiant de l’utilisateur/pharmacie
     private String email;
     private String motDePasse;
 
     // Getters & Setters
+  
     public String getEmail() {
         return email;
     }
@@ -22,5 +24,3 @@ public class PharmacieLoginDTO {
         this.motDePasse = motDePasse;
     }
 }
-
-

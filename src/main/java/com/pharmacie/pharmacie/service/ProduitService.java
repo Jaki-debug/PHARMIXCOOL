@@ -67,12 +67,38 @@ public class ProduitService {
     }
 
     // ✅ Mettre à jour un produit avec calcul si prix manquant
-    public Produit updateProduit(Long id, Produit produit) {
-        produit.setId(id);
-        calculerPrixUnitaireSiVide(produit);
-        return produitRepository.save(produit);
-    }
+    public Produit updateProduit(Long id, Produit produit, MultipartFile file) throws IOException {
+        Produit existingProduit = produitRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'id : " + id));
 
+        // 🔄 Mettre à jour les champs
+        existingProduit.setNom(produit.getNom());
+        existingProduit.setCategorie(produit.getCategorie());
+        existingProduit.setPrixAchat(produit.getPrixAchat());
+        existingProduit.setPrixUnitaire(produit.getPrixUnitaire());
+        existingProduit.setStock(produit.getStock());
+        existingProduit.setDateExpiration(produit.getDateExpiration());
+        existingProduit.setDescription(produit.getDescription());
+
+        // 📂 Gestion de l’image (si un nouveau fichier est fourni)
+        if (file != null && !file.isEmpty()) {
+            // Chemin du dossier upload
+            String uploadDir = "uploads/";
+
+            // Nom du fichier
+            String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
+
+            // Sauvegarde du fichier sur le disque
+            java.nio.file.Path path = java.nio.file.Paths.get(uploadDir + fileName);
+            java.nio.file.Files.createDirectories(path.getParent());
+            file.transferTo(path.toFile());
+
+            // On stocke uniquement le chemin relatif en DB
+            existingProduit.setImagePath(fileName);
+        }
+
+        return produitRepository.save(existingProduit);
+    }
     // ✅ Calcul automatique du prix si vide (prixAchat + marge%)
     private void calculerPrixUnitaireSiVide(Produit produit) {
         if ((produit.getPrixUnitaire() == null || produit.getPrixUnitaire().compareTo(BigDecimal.ZERO) == 0)
@@ -165,24 +191,7 @@ public class ProduitService {
         return produitRepository.save(produit);
     }
 
-    public Produit updateProduit(Long id, Produit produit, MultipartFile imageFile) throws IOException {
-        produit.setId(id);
-        if (imageFile != null && !imageFile.isEmpty()) {
-            deleteOldImage(produit.getImagePath());
-            String imagePath = saveImage(imageFile);
-            produit.setImagePath(imagePath);
-        }
-        return produitRepository.save(produit);
-    }
 
-    private void deleteOldImage(String oldImagePath) throws IOException {
-        if (oldImagePath != null && !oldImagePath.isEmpty()) {
-            Path oldPath = Path.of(oldImagePath);
-            if (Files.exists(oldPath)) {
-                Files.delete(oldPath);
-            }
-        }
-    }
 
     public boolean existsById(Long id) {
         return produitRepository.existsById(id);

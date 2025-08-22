@@ -16,10 +16,9 @@ public class PaiementController {
     @Autowired
     private PaiementService paiementService;
 
-    // Crée une commande et génère la référence unique
+    // 1️⃣ Crée une commande et génère une référence unique
     @PostMapping("/creer-commande")
     public ResponseEntity<Commande> creerCommande(@RequestBody Commande commande) {
-        // Générer référence unique avant sauvegarde
         String reference = "CMD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         commande.setReference(reference);
         commande.setStatutPaiement("pending");
@@ -28,11 +27,18 @@ public class PaiementController {
         return ResponseEntity.ok(sauvegardee);
     }
 
-    // Endpoint IPN PayDunya - reçoit la notification de paiement
+    // 2️⃣ Initie le paiement et récupère le checkout_url PayDunya
+    @PostMapping("/initier")
+    public ResponseEntity<Map<String, Object>> initierPaiement(@RequestBody Commande commande) {
+        Map<String, Object> response = paiementService.creerCheckoutUrl(commande);
+        return ResponseEntity.ok(response);
+    }
+
+    // 3️⃣ Callback PayDunya (IPN) pour mise à jour du statut de paiement
     @PostMapping("/notification")
     public ResponseEntity<String> recevoirNotification(@RequestBody Map<String, Object> payload) {
-        String reference = (String) payload.get("custom_data"); // ou "invoice_token" selon PayDunya
-        String statut = (String) payload.get("status"); // ex: completed, cancelled
+        String reference = (String) payload.get("custom_data"); // référence de la commande
+        String statut = (String) payload.get("status");          // completed, cancelled, pending
 
         paiementService.trouverParReference(reference).ifPresent(commande -> {
             commande.setStatutPaiement(statut);

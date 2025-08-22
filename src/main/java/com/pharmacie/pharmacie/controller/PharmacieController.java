@@ -1,14 +1,19 @@
 package com.pharmacie.pharmacie.controller;
 
+import com.pharmacie.pharmacie.dto.PharmacieCreateDto;
 import com.pharmacie.pharmacie.dto.PharmacieInscriptionDTO;
 import com.pharmacie.pharmacie.dto.PharmacieLoginDTO;
 import com.pharmacie.pharmacie.model.Pharmacie;
+import com.pharmacie.pharmacie.service.GeocodingService;
 import com.pharmacie.pharmacie.service.PharmacieService;
 import com.pharmacie.pharmacie.service.PharmacieDeGardeScraperService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -17,13 +22,21 @@ public class PharmacieController {
 
     private final PharmacieService pharmacieService;
     private final PharmacieDeGardeScraperService pharmacieDeGardeScraperService;
+    private final GeocodingService geocodingService;
 
-    public PharmacieController(PharmacieService pharmacieService,
-                               PharmacieDeGardeScraperService pharmacieDeGardeScraperService) {
+    // Liste temporaire pour pharmacies simples
+    private List<PharmacieCreateDto> pharmaciesSimples = new ArrayList<>();
+
+    public PharmacieController(
+            PharmacieService pharmacieService,
+            PharmacieDeGardeScraperService pharmacieDeGardeScraperService,
+            GeocodingService geocodingService) {
         this.pharmacieService = pharmacieService;
         this.pharmacieDeGardeScraperService = pharmacieDeGardeScraperService;
+        this.geocodingService = geocodingService;
     }
 
+    // =================== Endpoints existants ===================
     @PostMapping("/inscription")
     public ResponseEntity<String> inscrirePharmacie(@RequestBody PharmacieInscriptionDTO dto) {
         try {
@@ -60,11 +73,6 @@ public class PharmacieController {
         return pharmacieService.getPharmaciesDeGarde();
     }
 
-    @GetMapping("/test")
-    public String test() {
-        return "API fonctionne";
-    }
-
     @GetMapping("/proches")
     public List<Pharmacie> getPharmaciesProches(
             @RequestParam double latitude,
@@ -73,7 +81,6 @@ public class PharmacieController {
         return pharmacieService.getPharmaciesDeGardeProches(latitude, longitude, rayonKm);
     }
 
-    // Récupérer le profil d'une pharmacie via son email (ex: https://.../api/pharmacies/profil?email=xxx)
     @GetMapping("/profil")
     public ResponseEntity<PharmacieInscriptionDTO> getProfil(@RequestParam String email) {
         PharmacieInscriptionDTO dto = pharmacieService.recupererProfil(email);
@@ -83,7 +90,6 @@ public class PharmacieController {
         return ResponseEntity.ok(dto);
     }
 
-    // Mettre à jour le profil d'une pharmacie
     @PutMapping("/profil")
     public ResponseEntity<String> updateProfil(@RequestBody PharmacieInscriptionDTO dto) {
         boolean updated = pharmacieService.mettreAJourProfil(dto);
@@ -93,4 +99,42 @@ public class PharmacieController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Pharmacie non trouvée.");
         }
     }
+
+    @GetMapping("/test")
+    public String test() {
+        return "API fonctionne";
+    }
+
+    // =================== Pharmacies simples ===================
+    @PostMapping("/simple")
+    public PharmacieCreateDto createPharmacieSimple(@RequestBody PharmacieCreateDto dto) {
+        double[] coords = geocodingService.getCoordinatesFromAddress(dto.getAdresse());
+        dto.setLatitude(coords[0]);
+        dto.setLongitude(coords[1]);
+        pharmaciesSimples.add(dto);
+        return dto;
+    }
+
+    @GetMapping("/simple")
+    public List<PharmacieCreateDto> getPharmaciesSimples() {
+        return pharmaciesSimples;
+    }
+
+    // =================== Upload CSV ===================
+    @PostMapping("/csv")
+    public List<PharmacieCreateDto> uploadCsv(@RequestParam("file") MultipartFile file) throws Exception {
+        List<PharmacieCreateDto> dtos = pharmacieService.readFromCsv(file).stream()
+                .map(p -> {
+                    double[] coords = geocodingService.getCoordinatesFromAddress(p.getAdresse());
+                    p.setLatitude(coords[0]);
+                    p.setLongitude(coords[1]);
+
+                    pharmaciesSimples.add(p); // juste en mémoire pour la carte
+                    return p;
+                })
+                .toList();
+
+        return dtos;
+    }
+
 }

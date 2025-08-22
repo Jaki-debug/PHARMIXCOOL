@@ -39,17 +39,19 @@ public class CategorieController {
         return new ResponseEntity<>(savedCategorie, HttpStatus.CREATED);
     }
 
-    // Mettre à jour une catégorie existante
+    // Mettre à jour uniquement le nom et la description d'une catégorie
     @PutMapping("/{id}")
     public ResponseEntity<Categorie> updateCategorie(@PathVariable Long id, @RequestBody Categorie categorie) {
         return categorieService.getCategorieById(id)
                 .map(existingCategorie -> {
                     existingCategorie.setNom(categorie.getNom());
+                    existingCategorie.setDescription(categorie.getDescription());
                     Categorie updatedCategorie = categorieService.saveCategorie(existingCategorie);
                     return new ResponseEntity<>(updatedCategorie, HttpStatus.OK);
                 })
                 .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
+
 
     // Supprimer une catégorie avec gestion de la règle métier
     @DeleteMapping("/{id}")
